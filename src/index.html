@@ -105,6 +105,7 @@
 <script src="observatory.js"></script>
 <script src="quest-extras.js"></script>
 <script src="exploration.js"></script>
+<script src="nacre.js"></script>
 <script>
 'use strict';
 const rooms = [
@@ -753,6 +754,7 @@ function furnitureCollision(x,y){
 }
 
 function blocks(x,y){
+ if(roomIndex===nacreMap)return false;
  if(roomIndex===calibrationRoom)return exploration.blocks(explorationState,x,y);
  if(observatory.inside(roomIndex))return observatory.blocks(roomIndex,x,y,observatoryState);
  if(furnitureCollision(x,y))return true;
@@ -1165,6 +1167,9 @@ for(const [i,owner] of planOwners.entries()){
 rooms.push(...observatory.rooms);
 const calibrationRoom=rooms.length;
 rooms.push({name:'Garden Calibration Shed',floor:'Castle grounds',goal:'Move the sled onto the 5 kg plate while Mira holds the safety interlock.'});
+const nacreMap=rooms.length;
+let nacreTrail=[];
+rooms.push({name:"Nacre Overworld",floor:"Nacre · Expedition",goal:"Survey the marked research destinations. Return south to the landing."});
 function findPlan(owner){
  const plan=plans[owner];
  return 'Look for the '+plan.name+' through the '+plan.dir+' door.';
@@ -1309,6 +1314,8 @@ function roomDirections(hall){
  return 'To open the north passage, finish and report the '+directions.join(' and ')+'.';
 }
 function objective(){
+ if(roomIndex===nacreMap)return room().goal;
+ if(roomIndex===observatory.offworld&&observatoryState.archived)return "Expedition complete. Explore Nacre through the north passage, or return south.";
  const prompt=operatorPrompt();
  if(prompt)return prompt;
  if(room().planOwner!==undefined){
@@ -1358,6 +1365,7 @@ const consulted=new Set(), researchRequired=new Set(), reported=new Set(), discu
 const confirmedCount=()=>[0,1,2,3,4,5].filter(i=>reported.has(i)).length;
 const operatorPoint=()=>operators[roomIndex]?{x:operators[roomIndex][1],y:operators[roomIndex][2]}:null;
 function refreshProgress(){
+ if(roomIndex===nacreMap){$("progress").style.width="0%";$("completion").setAttribute("aria-valuemax",4);$("completion").setAttribute("aria-valuenow",0);$("completion").setAttribute("aria-label","Nacre investigations");$("completion").setAttribute("aria-valuetext","Four investigations planned; survey preview.");return;}
  const inside=observatory.inside(roomIndex);
  const steps=inside?observatory.floors.filter(f=>observatory.confirmed(observatoryState,f.index)).length:confirmedCount()+Number(finished);
  const total=inside?observatory.floors.length:7;
@@ -1559,7 +1567,7 @@ function confirmResetProgress(){
 function resumeRun(){
  if(avatar){
   setTitleScreen(false);close();renderActions();
-  music.setTheme(chapterTheme(roomIndex,finished));
+  music.setTheme(roomIndex===nacreMap?"overworld":chapterTheme(roomIndex,finished));
   return;
  }
  const run=savedRun;
@@ -1761,6 +1769,7 @@ const passages=[
  [10,'north',14,[]],[14,'east',15,[]],[15,'north',12,[-2]]
 ];
 passages.push(...planOwners.map(owner=>[owner,plans[owner].dir,plans[owner].room,[]]),...observatory.passages);
+passages.push([observatory.offworld,"north",nacreMap,[]]);
 const links=rooms.map(()=>[]);
 for(const [a,dir,b,required] of passages){
  links[a].push({dir,to:b,required});
@@ -1770,7 +1779,7 @@ const solved=new Set(), visited=new Set(), attempts=new Map();
 let shortcutOpen=false;
 const prerequisitesMet=door=>door.required.every(index=>index===-1?finished:index===-2?shortcutOpen:reported.has(index));
 const challengeLatch=(door,from=roomIndex)=>Boolean(scienceLabs.title[from]&&door.to!==plans[from].room&&!reported.has(from));
-const isOpen=(door,from=roomIndex)=>!challengeLatch(door,from)&&prerequisitesMet(door)&&!observatory.locked(from,door.to,observatoryState);
+const isOpen=(door,from=roomIndex)=>(door.to!==nacreMap||observatoryState.archived)&&!challengeLatch(door,from)&&prerequisitesMet(door)&&!observatory.locked(from,door.to,observatoryState);
 const nearby=(point,radius)=>Math.hypot(player.x-point.x,player.y-point.y)<radius;
 $('menu').onclick=repairFrontMenu;
 const nearDoor=()=>links[roomIndex].find(door=>nearby(threshold[door.dir],33));
@@ -1882,6 +1891,7 @@ function activeInteraction(){
  const add=(kind,point,radius,priority=0,extra={})=>{
   if(point)candidates.push({kind,point,radius,priority,...extra});
  };
+ if(roomIndex===nacreMap)for(const site of nacre.sites)add('nacre-site',site,32,4);
  if(roomIndex===6&&reported.has(6)&&!finished)add('exit',diagnostic,38,4);
  if(roomIndex===13)add('arrival',observatory.entrance,34,4);
  if(observatory.inside(roomIndex)){
@@ -1924,6 +1934,7 @@ const enter=(index,entry,spawn,resuming=false)=>{
  const leaving=currentLab();
  if(leaving&&!resuming){leaving.carry=null;leaving.adjust=null;}
  if(avatar&&animation&&roomIndex!==6)attempts.set(roomIndex,animation);
+ nacreTrail=[];
  originalLoad(index);
  roomEntry=entry||null;
  showRoomMessages(false);
@@ -1949,7 +1960,7 @@ const enter=(index,entry,spawn,resuming=false)=>{
  const context=progress?'Experiment setup restored. '+objective():objective();
  say(prompt?(index===0&&!solved.has(0)?'Mira is stranded on the lift.':''):context);
  renderActions();
- if(!onTitle)music.setTheme(chapterTheme(index,finished));
+ if(!onTitle)music.setTheme(index===nacreMap?"overworld":chapterTheme(index,finished));
  if(index===10&&entry&&!vistaSeen)showVista();
  if(index===observatory.lobby&&!observatoryState.intro)openObservatoryIntro();
  if(!resuming)observatory.dispatch('enter',index,observatoryState,observatoryEventActions);
@@ -2021,6 +2032,7 @@ start=function(name){
 function interact(){
  if(!canMove())return;
  const target=activeInteraction(), where=target?.kind;
+ if(where==='nacre-site'){showSpeech('Mira',target.point.topic+' — this destination is marked for a future expedition.','explaining','<button class="gold" id="dismiss">Continue</button>');$('dismiss').onclick=close;return;}
  if(where==='lab'){useLabControl(target.control);return;}
  if(where==='calibration'){
   const wasComplete=explorationState.complete;
@@ -2079,6 +2091,7 @@ function interact(){
  say('Walk up to an instrument, person, or doorway, then press E.');
 }
 function lockedText(door){
+ if(door.to===nacreMap&&!observatoryState.archived)return "File your expedition report with Vela first.";
  const stair=observatory.locked(roomIndex,door.to,observatoryState);
  if(stair)return stair;
  if(challengeLatch(door)){
@@ -2103,6 +2116,7 @@ function calibrationFeedback(reading,wasComplete){
 }
 function interactionLabel(target){
  switch(target.kind){
+  case 'nacre-site': return 'Survey '+target.point.name;
   case 'lab': {
    if(!consulted.has(roomIndex))return 'Speak to the operator first';
    if(labAccessMessage(roomIndex))return 'Research: '+plans[roomIndex].dir+' door';
@@ -2324,7 +2338,7 @@ function meetVela(person){
   $('dismiss').onclick=close;
   return;
  }
- showSpeech(person.name,'Your field report is filed. The Observatory is back online, and we have a record of how you restored it. Welcome to the Archive.','happy',
+ showSpeech(person.name,'Your field report is filed. The Observatory is back online, and we have a record of how you restored it. Welcome to the Archive. The north passage leads to Nacre’s expedition map. Mira and Vega will accompany you.','happy',
   '<div class="choices"><button class="gold" id="dismiss">Keep exploring</button><button id="return-observatory">Return to the Observatory</button><button id="view-field-report">View field report</button></div>');
  $('dismiss').onclick=close;
  $('return-observatory').onclick=()=>{
@@ -2524,6 +2538,7 @@ function valleyMap(){
 }
 
 function mapView(){
+ if(roomIndex===nacreMap){dialog("<h2>Nacre expedition map</h2><p>Surveyed destinations (future investigations)</p><ul>"+nacre.sites.map(site=>"<li>"+site.name+" · "+site.topic+"</li>").join("")+"</ul><button class=\"gold\" id=\"dismiss\">Back to journal</button>");$("dismiss").onclick=()=>showNotebook();return;}
  if(observatory.inside(roomIndex)){
   const next=observatory.nextFloor(observatoryState);
   const node=(id,name,detail,waypoint=false)=>{
@@ -2894,7 +2909,7 @@ function draw(){
    dir:door.dir,point:threshold[door.dir],open:isOpen(door),
    gate:door.to===observatory.offworld||roomIndex===observatory.offworld,
    label:door.to===observatory.secret?'SIGNAL':door.to===observatory.offworld?'NACRE':
-    roomIndex===observatory.offworld?'RETURN':roomIndex===observatory.secret?'LOBBY':
+    roomIndex===observatory.offworld?(door.to===nacreMap?'EXPEDITION':'RETURN'):roomIndex===observatory.secret?'LOBBY':
     door.to===observatory.floorFor(roomIndex)?.side?'STUDY':roomIndex===observatory.floorFor(roomIndex)?.side?'LAB':
     ({north:'UP',south:'DOWN'})[door.dir]}));
   if(roomIndex===observatory.lobby){
@@ -2910,6 +2925,7 @@ function draw(){
   const backdrop=hasRoomArt(roomIndex)?()=>ctx.drawImage(roomImages[roomIndex],0,0,720,360):null;
   observatory.drawRoom(roomIndex,{rect,line,label,shadow:contactShadow,pool:lightPool},observatoryState,doors,still?0:time,phase,backdrop);
  }
+ else if(roomIndex===nacreMap){nacre.draw({rect,line,label});}
  else if(roomIndex===calibrationRoom){
   const painted=hasRoomArt(roomIndex);
   if(painted)ctx.drawImage(roomImages[roomIndex],0,0,720,360);
@@ -2935,6 +2951,12 @@ function draw(){
  if(avatar&&!onTitle)figures.push({point:player,look:avatars[avatar],facing:player.facing,load:currentLab()?.carry??observatoryLoad});
  if(weightDust?.room===roomIndex&&!reducedMotion()){
   dustPuff({rect},weightDust.x,weightDust.y+5,(time-weightDust.start)/.32);
+ }
+ if(roomIndex===nacreMap&&avatar&&!onTitle){
+  const last=nacreTrail[0];
+  if(!last||Math.hypot(player.x-last.x,player.y-last.y)>=3)nacreTrail.unshift({...player});
+  nacreTrail.length=Math.min(nacreTrail.length,25);
+  for(const [i,name] of ["mira","vega"].entries()){const point=nacreTrail[Math.min(nacreTrail.length-1,(i+1)*9)];if(point)figures.push({point:{...point,walking:player.walking},look:{sprite:name},facing:point.facing});}
  }
  drawFigures(figures);
  if(avatar&&!onTitle&&!overlayIsOn(roomIndex)&&roomIndex===observatory.floors[3].room&&labSetup.coil.compass&&(labSetup!==observatoryState||!observatory.done(observatoryState,3))){

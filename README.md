@@ -1,10 +1,12 @@
 # Physics Quest: Mechanics Castle
 
-Current release **0.2.29**. See the [full changelog](CHANGELOG.md).
+Current release **0.3.00**. See the [full changelog](CHANGELOG.md).
 
 **Physics Quest: Mechanics Castle** is a top-down science adventure designed for East Texas A&M University’s planetarium lobby and Physics Day. Choose Rowan or Sage, rescue Mira from a stalled lift, and use mechanics experiments to restore the castle, then follow its records to the Desert Observatory. The game runs in a browser and can be installed as a progressive web app (PWA) for portrait or landscape play on a phone or tablet.
 
 Built with HTML, CSS, and JavaScript. Canvas draws the rooms and characters using original pixel art.
+
+Nacre Expedition begins in 0.3.00: file your report with Vela, then explore the north passage with Mira and Vega. The marked research destinations are previews, not completed investigations.
 
 ## Play
 
@@ -116,6 +118,7 @@ Music starts at 10% volume and can be adjusted or muted from the title and pause
 
 ## Recent changes
 
+- **[0.3.00](CHANGELOG.md#0300--nacre-expedition-foundation)** Begin Nacre with a traversable survey map and companion formation.
 - **[0.2.29](CHANGELOG.md#0229)** Package the private build for GitHub Pages and include the source, reproducible art tools, and rebuilt offline site.
 - **[0.2.28](CHANGELOG.md#0228)** Pin trial readings separately from the next action and save them with progress. Add the 520 N balance case, correct the lift diagram, revise the research and debrief, and signpost the Great Hall and Observatory entrance.
 - **[0.2.27](CHANGELOG.md#0227)** Add flickering lanterns, colored light pools, contact shadows, and reduced-motion-aware apparatus effects. Cache Silkscreen for offline play, frame portraits in brass, and polish the hydraulic labels and Calibration Shed.
@@ -125,4 +128,3 @@ Music starts at 10% volume and can be adjusted or muted from the title and pause
 - **[0.2.23](CHANGELOG.md#0223)** Roll the new backdrop style out across all 36 rooms and refine the three pilot rooms.
 - **[0.2.22](CHANGELOG.md#0222)** Introduce the Castle Approach, Friction Lab, and Observatory Floor 1 art pilots.
 - **[0.2.21](CHANGELOG.md#0221)** Repaint three world scenes, animate room travel and repair cues, and add a two-setup Guardian finale with relaxed timing and a Phase 2 checkpoint.
-- **[0.2.20](CHANGELOG.md#0220)** Package the current game for GitHub Pages, adopt area-based release numbers, and split the release history into a changelog and a ten-entry README summary.

@@ -48,7 +48,7 @@ const scope=vm.createContext({
  key:(key,repeat=false,type='keydown')=>events.get(type).forEach(fn=>fn({key,repeat,preventDefault(){}})),
  flush:()=>timers.shift()()
 });
-for(const script of ['docs/audio/music-manager.js','docs/gameplay.js','docs/prop-atlas.js','docs/science-labs.js','docs/portraits.js','docs/scenery.js','docs/valley-investigations.js','docs/study-labs.js','docs/field-events.js','docs/observatory.js','docs/quest-extras.js','docs/exploration.js'])
+for(const script of ['docs/audio/music-manager.js','docs/gameplay.js','docs/prop-atlas.js','docs/science-labs.js','docs/portraits.js','docs/scenery.js','docs/valley-investigations.js','docs/study-labs.js','docs/field-events.js','docs/observatory.js','docs/quest-extras.js','docs/exploration.js','docs/nacre.js'])
  vm.runInContext(fs.readFileSync(script,'utf8'),scope);
 vm.runInContext(html.split('<script>')[1].split('</script>')[0],scope);
 vm.runInContext(`
@@ -1330,5 +1330,22 @@ assert.match($('active-action').textContent,/^E · /);
 stickPad.axes=[1,0];updateGamepad(padTime+=100);
 pads.pop();updateGamepad(padTime+=100);
 assert.equal(movementDirection().x,0);
+
+const nacreDoor=links[observatory.offworld].find(d=>d.to===nacreMap);
+assert.ok(nacreDoor);
+observatoryState.archived=false;
+assert.equal(isOpen(nacreDoor,observatory.offworld),false);
+observatoryState.archived=true;
+assert.equal(isOpen(nacreDoor,observatory.offworld),true);
+enter(nacreMap,'south');
+assert.equal(room().name,'Nacre Overworld');
+assert.equal(nacre.sites.length,6);
+assert.ok(isOpen(links[nacreMap][0]));
+at(nacre.sites[0],'north');
+assert.equal(activeInteraction().kind,'nacre-site');
+interact();close();draw();
+assert.ok(nacreTrail.length);
+enter(observatory.offworld,'north');
+assert.equal(roomIndex,observatory.offworld);
 `,scope);
 console.log('Passed the castle playthrough, live force labels, momentum motion, bridge discovery, pressure-plate cue triggers, scenery draw order, routes, research, saves, dialogue, controller input, and the Observatory comparisons, retries, one-time repair scenery, follow-up clues, studies, practice, beacon, legacy saves, four music themes, and restart.');

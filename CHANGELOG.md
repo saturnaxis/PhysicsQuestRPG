@@ -2,9 +2,15 @@
 
 ## Versioning
 
-Releases use `0.Y.XX`. Increase `Y` when a major playable area is complete and reset `XX` to `00`. Each subsequent revision increments `XX`, including GitHub release revisions. The next area milestone resets the count to `0.3.00`.
+Releases use `0.Y.XX`. Increase `Y` when development of a new major area begins and reset `XX` to `00`. Each subsequent revision increments `XX`, including GitHub release revisions. The next area milestone resets the count to `0.3.00`.
 
 The first playable Mechanics Castle campaign is `0.1.00`. The Desert Observatory milestone is `0.2.00`, marked by the ability to finish the expedition with Vela on Nacre in hosted build 34. Hosted build 53 is `0.2.19`. The GitHub packaging revision increments that to `0.2.20`.
+
+## 0.3.00 — Nacre Expedition: Foundation
+
+- Add a traversable Nacre survey overworld, unlocked after filing Vela’s report, with six marked future destinations and a return route.
+- Add initial Mira and Vega follower formation on the overworld; recruitment and party switching remain future work.
+- Add four governing design documents and establish noncombat scientific progression.
 
 ## 0.2.29
 

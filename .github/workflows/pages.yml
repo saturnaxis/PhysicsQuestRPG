@@ -1,4 +1,4 @@
-name: Deploy Mechanics Castle
+name: Deploy and release PhysicsQuest
 
 on:
   push:
@@ -20,9 +20,18 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run regression tests
+        run: |
+          node tests/gameplay-foundation.cjs
+          node audio/test-music-manager.cjs
       - uses: actions/configure-pages@v5
       - name: Build game into docs
         run: python tools/build-pages.py
+      - name: Verify Pages build
+        run: node tests/pwa-launch.cjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs
@@ -40,3 +49,43 @@ jobs:
       - name: Publish game
         id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]{2}$ ]] || { echo "Invalid VERSION: $version"; exit 1; }
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping."
+            exit 0
+          fi
+          python3 - "$version" <<'PYNOTES'
+          import pathlib, re, sys
+          version = sys.argv[1]
+          lines = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+          pattern = r'^##\s+' + re.escape(version) + r'(?:\s|$)'
+          start = next((i for i, line in enumerate(lines) if re.match(pattern, line)), None)
+          if start is None:
+              raise SystemExit(f'Missing changelog entry for {version}')
+          end = next((i for i in range(start+1, len(lines)) if lines[i].startswith('## ')), len(lines))
+          notes = '\n'.join(lines[start+1:end]).strip()
+          if not notes:
+              raise SystemExit('Empty release notes')
+          pathlib.Path('release-notes.md').write_text(notes+'\n', encoding='utf-8')
+          PYNOTES
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            [[ "$(git rev-list -n 1 "$tag")" == "$GITHUB_SHA" ]] || { echo "Tag already points to another commit"; exit 1; }
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "PhysicsQuest RPG $version" --notes-file release-notes.md
