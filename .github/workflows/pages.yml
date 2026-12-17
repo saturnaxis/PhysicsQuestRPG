@@ -23,13 +23,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/configure-pages@v5
+      - name: Build game into docs
+        run: python tools/build-pages.py
       - name: Run regression tests
         run: |
           node tests/gameplay-foundation.cjs
           node audio/test-music-manager.cjs
-      - uses: actions/configure-pages@v5
-      - name: Build game into docs
-        run: python tools/build-pages.py
       - name: Verify Pages build
         run: node tests/pwa-launch.cjs
       - uses: actions/upload-pages-artifact@v4
