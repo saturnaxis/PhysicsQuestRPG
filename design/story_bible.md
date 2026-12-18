@@ -79,3 +79,7 @@ After Vela files the report, the north passage opens. Mira and Vega accompany th
 ## Pearlhaven — 0.3.01
 
 Vela introduces disagreeing observation timestamps at Pearlhaven. The cause remains unknown. The archive ledger calls for independent measurements; workshop and expedition notices direct the party to the four planned investigations.
+
+## Development scenario continuity
+
+The canonical progression remains Castle safety checks and Guardian restart, Observatory repairs and beacon contact, Nacre landing and Vela's archived report, then the Nacre overworld and Pearlhaven. Development presets may synthesize these flags solely to reproduce entry conditions. They do not add lore or establish that the player actually completed an investigation. Future area presets must follow their canonical entry and completion requirements.

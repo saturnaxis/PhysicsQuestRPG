@@ -290,13 +290,15 @@ function say(text=$('feedback').textContent){
 function intro(){
  music.setTheme(null);
  setTitleScreen(true);
- dialog('<span class="tag">'+(observatoryTest?'PHYSICS QUEST · OBSERVATORY TEST':'PHYSICS QUEST · MECHANICS CASTLE')+'</span><h2>Choose your character</h2><div class="choices title-choices" id="avatars"></div><div id="resume"></div>');
+ dialog('<span class="tag">'+(developmentBuild?'PHYSICS QUEST · DEVELOPMENT BUILD':'PHYSICS QUEST · MECHANICS CASTLE')+'</span><h2>Choose your character</h2><div class="choices title-choices" id="avatars"></div><div id="resume"></div>');
  for(const name of Object.keys(avatars)){
   const choice=button($('avatars'),name,()=>chooseStart(name),'avatar');
   choice.innerHTML=portraitMarkup(name)+'<strong>'+name+'</strong><i>'+avatars[name].line+'</i>';
  }
  if(avatar||savedRun)button($('resume'),avatar?'Resume current run':'Continue as '+savedRun.avatar+' · '+rooms[savedRun.room].name,resumeRun);
  if(avatar||savedRun||checkpoint)button($('resume'),'Reset saved progress',confirmResetProgress);
+ button($('resume'),'Load checkpoint',()=>checkpointMenu(false,intro));
+ if(developmentBuild)button($('resume'),'Developer menu',pqDeveloperMenu);
  button($('resume'),'Music settings',()=>openMusicSettings(intro));
  setChoice(0);
 }
@@ -1494,7 +1496,7 @@ function repairFrontMenu(){
 }
 function showPauseMenu(){
  const timing=roomIndex===6&&!labDone()?'<button id="guardian-timing" aria-pressed="'+relaxedGuardianTiming+'">Relaxed launch timing: '+(relaxedGuardianTiming?'On':'Off')+'</button>':'';
- dialog('<h2>Paused</h2><div class="choices"><button id="dismiss" class="gold">Resume game</button><button id="pause-journal">Field notebook</button><button id="music-settings">Music settings</button>'+timing+'<button id="title">Return to title screen</button></div>');
+ dialog('<h2>Paused</h2><div class="choices"><button id="dismiss" class="gold">Resume game</button><button id="pause-journal">Field notebook</button><button id="save-slot">Save checkpoint</button><button id="load-slot">Load checkpoint</button><button id="music-settings">Music settings</button>'+timing+(developmentBuild?'<button id="dev-menu">Developer menu</button>':'')+'<button id="title">Return to title screen</button></div>');
  if(timing)$('guardian-timing').onclick=()=>{
   relaxedGuardianTiming=!relaxedGuardianTiming;
   try{localStorage.setItem(guardianTimingKey,relaxedGuardianTiming?'on':'off');}catch{}
@@ -1502,14 +1504,18 @@ function showPauseMenu(){
   control.textContent='Relaxed launch timing: '+(relaxedGuardianTiming?'On':'Off');
   control.setAttribute('aria-pressed',String(relaxedGuardianTiming));
  };
+ $('save-slot').onclick=()=>checkpointMenu(true,showPauseMenu);
+ $('load-slot').onclick=()=>checkpointMenu(false,showPauseMenu);
+ if(developmentBuild)$('dev-menu').onclick=pqDeveloperMenu;
  $('pause-journal').onclick=()=>{close();notebook();};
  $('music-settings').onclick=()=>openMusicSettings(showPauseMenu);
  $('title').onclick=intro;
  $('dismiss').onclick=close;
 }
-const observatoryTest=new URLSearchParams(window.location?.search||'').get('test')==='observatory';
-const checkpointKey=observatoryTest?'physics-quest-observatory-test-checkpoints-v1':'physics-quest-checkpoints-v1';
-const progressKey=observatoryTest?'physics-quest-observatory-test-v1':'physics-quest-progress-v2';
+const developmentBuild=typeof pqDeveloperMenu==='function';
+const checkpointKey=developmentBuild?'physics-quest-dev-legacy-v1':'physics-quest-checkpoints-v1';
+const progressKey=developmentBuild?'physics-quest-dev-progress-v2':'physics-quest-progress-v2';
+const slotsKey=progressKey+'-slots-v1';
 function loadProgress(){
  try{
   const current=JSON.parse(localStorage.getItem(progressKey)||'null');
@@ -1529,6 +1535,7 @@ const storedProgress=loadProgress();
 let checkpoint=readCheckpoint(storedProgress.unlocks);
 const isSavedRun=run=>run&&Object.hasOwn(avatars,run.avatar)&&Number.isInteger(run.room)&&Boolean(rooms[run.room]);
 let savedRun=isSavedRun(storedProgress.run)?storedProgress.run:null;
+let autosaveTime=storedProgress.savedAt||null;
 function saveProgress(){
  if(!avatar||onTitle)return;
  if(checkpoint){
@@ -1536,7 +1543,7 @@ function saveProgress(){
   checkpoint.shortcut ||= shortcutOpen;
  }
  savedRun={
-  avatar,room:roomIndex,entry:roomEntry,
+  avatar,room:roomIndex,entry:roomEntry,position:{x:player.x,y:player.y,facing:player.facing},
   solved:[...solved],reported:[...reported],consulted:[...consulted],researchRequired:[...researchRequired],recovered:[...recovered],
   visited:[...visited],tools:[...acquired],readings:[...recordedReadings],fieldReports:[...fieldReports],
   discussed:[...discussed].map(([name,topics])=>[name,[...topics]]),
@@ -1545,22 +1552,25 @@ function saveProgress(){
   labs:[...labSessions].filter(([id])=>!reported.has(id)&&!needsReport(id)).map(([id,lab])=>[id,scienceLabs.snapshot(lab)]),
   curiosities:[...curiosities],exploration:exploration.snapshot(explorationState)
  };
+ savedRun=JSON.parse(JSON.stringify(savedRun));
+ autosaveTime=new Date().toISOString();
  writeProgress();
 }
 function writeProgress(){
- try{localStorage.setItem(progressKey,JSON.stringify({version:2,unlocks:checkpoint,run:savedRun}));}catch{}
+ try{localStorage.setItem(progressKey,JSON.stringify({version:2,unlocks:checkpoint,run:savedRun,savedAt:autosaveTime}));return true;}catch{return false;}
 }
 function saveCheckpoint(area){
  if(!checkpoint||checkpoint.area<area)checkpoint={area,survey:Boolean(checkpoint?.survey),shortcut:Boolean(checkpoint?.shortcut)};
  saveProgress();
 }
 function confirmResetProgress(){
- dialog('<h2>Reset saved progress?</h2><p>This clears your current run, discoveries, and unlocked starting areas on this browser. Music settings are kept.</p><button id="erase-progress">Reset progress</button> <button id="dismiss" class="gold">Keep progress</button>');
+ dialog('<h2>Reset saved progress?</h2><p>This clears your current run, manual checkpoints, discoveries, and unlocked starting areas on this browser. Music settings are kept.</p><button id="erase-progress">Reset progress</button> <button id="dismiss" class="gold">Keep progress</button>');
  $('erase-progress').onclick=()=>{
   clearSession();
   checkpoint=null;savedRun=null;
   // Remove the old unlock record so it cannot be restored by migration later.
   try{localStorage.removeItem(checkpointKey);}catch{}
+  try{localStorage.removeItem(slotsKey);}catch{}
   writeProgress();
   enter(0);
   intro();
@@ -1636,7 +1646,38 @@ function resumeRun(){
   floor&&(run.room===floor.side||['east','west'].includes(run.entry))?
    linksHere.find(door=>door.to===(run.room===floor.side?floor.room:floor.side))?.dir:null;
  enter(run.room,entry,run.room===observatory.lobby&&observatoryState.intro?observatory.telescopeSpawn:undefined,true);
+ const pos=run.position;
+ if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&pos.x>=40&&pos.x<=678&&pos.y>=61&&pos.y<=307&&canStand(pos.x,pos.y)){
+  Object.assign(player,{x:pos.x,y:pos.y,facing:['north','south','east','west'].includes(pos.facing)?pos.facing:player.facing,walking:false});
+  saveProgress();
+ }
 }
+// Manual slots are independent of the existing automatic run and unlock record.
+function readSlots(){try{const data=JSON.parse(localStorage.getItem(slotsKey)||'[]');return Array.from({length:3},(_,i)=>validCheckpoint(data?.[i])?data[i]:null);}catch{return [null,null,null];}}
+function validCheckpoint(data){return Boolean(data?.format==='physicsquest-checkpoint'&&data.schema===1&&['public','development'].includes(data.mode)&&(developmentBuild||data.mode==='public')&&isSavedRun(data.run)&&typeof data.savedAt==='string');}
+function checkpointEnvelope(){return JSON.parse(JSON.stringify({format:'physicsquest-checkpoint',schema:1,gameVersion:'0.3.03',mode:developmentBuild?'development':'public',savedAt:autosaveTime||new Date().toISOString(),unlocks:checkpoint,run:savedRun}));}
+function storeSlot(index,data){if(!validCheckpoint(data)||!Number.isInteger(index)||index<0||index>2)return false;const slots=readSlots();slots[index]=data;try{localStorage.setItem(slotsKey,JSON.stringify(slots));return true;}catch{return false;}}
+function restoreCheckpoint(data){if(!validCheckpoint(data))return false;clearSession();checkpoint=readCheckpoint(data.unlocks);savedRun=JSON.parse(JSON.stringify(data.run));resumeRun();return true;}
+function checkpointMenu(saving,back,message=''){
+ const slots=readSlots();
+ dialog('<h2>'+(saving?'Save':'Load')+' checkpoint</h2><p id="checkpoint-message"></p><div class="choices" id="checkpoint-choices"></div><button id="dismiss">Back</button>');
+ $('checkpoint-message').textContent=message||'Manual slots are separate from the automatic checkpoint.';
+ const list=$('checkpoint-choices');
+ function describe(data){return data?data.run.avatar+' · '+rooms[data.run.room].name+' · '+data.savedAt.slice(0,16).replace('T',' '):'Empty';}
+ function confirm(label,action){dialog('<h2>'+label+'</h2><p>This replaces the selected checkpoint or current run.</p><button id="checkpoint-confirm">Confirm</button><button id="dismiss">Cancel</button>');$('checkpoint-confirm').onclick=action;$('dismiss').onclick=()=>checkpointMenu(saving,back);setChoice(1);}
+ if(!saving&&savedRun){const auto=checkpointEnvelope();button(list,'Autosave · '+describe(auto),()=>confirm('Load autosave?',()=>restoreCheckpoint(auto)));button(list,'Export autosave',()=>exportCheckpoint(auto));}
+ slots.forEach((data,i)=>{
+  const label='Slot '+(i+1)+' · '+describe(data);
+  if(saving)button(list,label,()=>{const write=()=>{saveProgress();const ok=storeSlot(i,checkpointEnvelope());checkpointMenu(true,back,ok?'Checkpoint saved.':'Save failed: browser storage unavailable.');};if(data)confirm('Overwrite slot '+(i+1)+'?',write);else write();});
+  else if(data){button(list,label,()=>confirm('Load slot '+(i+1)+'?',()=>restoreCheckpoint(data)));button(list,'Export slot '+(i+1),()=>exportCheckpoint(data));}
+ });
+ if(!saving)button(list,'Import checkpoint JSON',()=>{
+  const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
+  input.onchange=async()=>{try{const file=input.files?.[0];if(!file)return;if(file.size>2000000)throw Error();const data=JSON.parse(await file.text());if(!validCheckpoint(data))throw Error();confirm('Load imported checkpoint?',()=>restoreCheckpoint(data));}catch{checkpointMenu(false,back,'Invalid or incompatible checkpoint.');}};input.click();
+ });
+ $('dismiss').onclick=back;setChoice(0);
+}
+function exportCheckpoint(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='physicsquest-'+data.mode+'-checkpoint.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function syncResearchLabel(target=canMove()?activeInteraction():null){
  const label=canMove()?researchAction(target).label:'Field Notebook';
  const notes=$('notes');
@@ -1719,7 +1760,6 @@ function clearSession(){
  animation=null;
 }
 function chooseStart(name){
- if(observatoryTest){confirmStart(name,observatory.lobby,intro);return;}
  if(!checkpoint){confirmStart(name,0,intro);return;}
  function startingAreas(){
   dialog('<h2>Choose a starting area</h2><p>Playing as '+name+'</p><div class="dialog-choices" id="title-choices"></div><hr><button id="dismiss">Change character</button>');

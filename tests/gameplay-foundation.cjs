@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const html = fs.readFileSync('docs/index.html','utf8');
+const dev = process.env.PQ_TEST_DEV === '1';
+const html = fs.readFileSync((dev?'dev-docs':'docs')+'/index.html','utf8');
 const elements = new Map(), timers = [], events = new Map(), frames = [], saved = new Map();
 const directionButtons=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].map(key=>({dataset:{key},setPointerCapture(){}}));
 const pads = [], canvasLabels = [], motionPreference = {matches:false};
@@ -23,7 +24,7 @@ function lookup(id){
 const sheet=lookup('sheet');
 Object.defineProperty(sheet,'innerHTML',{get(){return this.markup;},set(markup){
  this.markup=markup;
- for(const id of ['avatars','resume','title-choices','topics','crank-choices','music-buttons','journal-cards','observatory-choices','curiosity-actions'])
+ for(const id of ['avatars','resume','title-choices','topics','crank-choices','music-buttons','journal-cards','observatory-choices','curiosity-actions','checkpoint-choices','dev-destinations','dev-presets'])
   if(markup.includes('id="'+id+'"'))lookup(id).replaceChildren();
 }});
 sheet.querySelectorAll=()=>{
@@ -50,6 +51,7 @@ const scope=vm.createContext({
 });
 for(const script of ['docs/audio/music-manager.js','docs/gameplay.js','docs/prop-atlas.js','docs/science-labs.js','docs/portraits.js','docs/scenery.js','docs/valley-investigations.js','docs/study-labs.js','docs/field-events.js','docs/observatory.js','docs/quest-extras.js','docs/exploration.js','docs/nacre.js'])
  vm.runInContext(fs.readFileSync(script,'utf8'),scope);
+if(dev)vm.runInContext(fs.readFileSync('dev-docs/developer.js','utf8'),scope);
 vm.runInContext(html.split('<script>')[1].split('</script>')[0],scope);
 vm.runInContext(`
 assert.ok(Math.abs(Math.hypot(...Object.values(adventure.movement(1,1)))-1)<1e-10);
@@ -1354,3 +1356,21 @@ enter(observatory.offworld,'north');
 assert.equal(roomIndex,observatory.offworld);
 `,scope);
 console.log('Passed the castle playthrough, live force labels, momentum motion, bridge discovery, pressure-plate cue triggers, scenery draw order, routes, research, saves, dialogue, controller input, and the Observatory comparisons, retries, one-time repair scenery, follow-up clues, studies, practice, beacon, legacy saves, four music themes, and restart.');
+
+vm.runInContext(`
+close();enter(pearlhaven);at({x:625,y:270},'north');saveProgress();
+const manual=checkpointEnvelope();assert.ok(storeSlot(0,manual));
+assert.equal(readSlots()[0].run.room,pearlhaven);
+enter(nacreMap);assert.equal(readSlots()[0].run.room,pearlhaven);
+assert.ok(restoreCheckpoint(readSlots()[0]));assert.equal(roomIndex,pearlhaven);assert.equal(player.x,625);assert.equal(player.y,270);
+assert.equal(validCheckpoint({...manual,schema:99}),false);
+assert.equal(validCheckpoint({...manual,run:{...manual.run,room:999}}),false);
+assert.equal(validCheckpoint({...manual,mode:'development'}),developmentBuild);
+assert.ok(validCheckpoint({...manual,mode:'public'}));
+if(developmentBuild){
+ assert.match(progressKey,/dev/);pqDeveloperJump('Sage',pearlhaven,'entry');assert.equal(roomIndex,pearlhaven);assert.equal(avatar,'Sage');assert.ok(observatoryState.archived);assert.ok(finished);assert.ok(canStand(player.x,player.y));
+ pqDeveloperJump('Rowan',0,'entry');assert.equal(finished,false);assert.equal(reported.size,0);
+ pqDeveloperJump('Rowan',observatory.floors[2].room,'entry');assert.ok(observatory.confirmed(observatoryState,1));assert.equal(observatory.confirmed(observatoryState,2),false);
+}else{assert.equal(typeof pqDeveloperMenu,'undefined');assert.equal(progressKey,'physics-quest-progress-v2');}
+`,scope);
+console.log('Passed manual checkpoint round trip, validation, and build-mode checks.');

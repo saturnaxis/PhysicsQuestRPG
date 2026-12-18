@@ -158,3 +158,7 @@ The 0.3.00 foundation begins the FFVI-inspired transition through a traversable 
 ## Pearlhaven — 0.3.01
 
 The 0.3.01 settlement prototype separates reduced-scale travel from local exploration, adapting the FFVI overworld-to-town rhythm without combat. Archive dialogue frames independent evidence as the motivation for later investigations. Building interiors and flexible party recruitment remain deferred; no learning outcomes have been measured.
+
+## Checkpoint infrastructure — 0.3.02–0.3.03
+
+As the adventure grows, replaying the Castle to reach a new Nacre scene becomes costly and makes bug reproduction inconsistent. Manual checkpoints and portable JSON snapshots separate repeatable testing from ordinary progression. A development-only scenario selector adapts the familiar RPG save-and-resume pattern into a faculty development tool: construct a known prerequisite state, test a particular location, and preserve the case for later regression. The public build excludes the scenario implementation so students encounter the intended learning sequence. Automated tests cover legacy saves, checkpoint round trips, mode separation and representative destination presets. This is software verification, not evidence of learning gains. The transferable lesson is to design test fixtures and save migration before a campaign becomes too large to replay routinely.

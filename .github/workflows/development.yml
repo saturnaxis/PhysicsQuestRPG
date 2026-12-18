@@ -1,0 +1,26 @@
+name: Build development playtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python tools/build-pages.py
+      - run: python tools/build-pages.py --mode development
+      - run: node tests/gameplay-foundation.cjs
+        env:
+          PQ_TEST_DEV: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: physicsquest-development
+          path: dev-docs/
+          retention-days: 7

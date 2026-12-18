@@ -58,3 +58,7 @@ Use a reduced-scale traversable map and detailed local scenes. Three-person part
 ## Pearlhaven — 0.3.01
 
 Pearlhaven uses a local-scale settlement with marked archive, workshop and guest lodge fronts, contextual interactions and a south return path. The fixed party follows in local exploration; companions are not duplicated as stationary NPCs. Buildings are not yet enterable.
+
+## Checkpoint and playtest conventions
+
+Use the existing dialogue and pause menu styling for three manual slots, autosave recovery and JSON transfer. Display character, location and timestamp; confirm overwrite and loading. Save during exploration, not active trials; restore position only when walkable, otherwise use the normal room entry. Development title and pause menus expose a clearly labelled scenario selector with room destinations and prerequisite, completion and preserve-flags presets. These are test fixtures, not canonical events. Future areas must extend the preset logic and tests as their prerequisites grow.

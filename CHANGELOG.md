@@ -6,6 +6,17 @@ Releases use `0.Y.XX`. Increase `Y` when development of a new major area begins 
 
 The first playable Mechanics Castle campaign is `0.1.00`. The Desert Observatory milestone is `0.2.00`, marked by the ability to finish the expedition with Vela on Nacre in hosted build 34. Hosted build 53 is `0.2.19`. The GitHub packaging revision increments that to `0.2.20`.
 
+## 0.3.03 — Development playtesting
+
+- Build public and development sites separately; only the development output contains the scenario selector. Remove the old public URL-based Observatory bypass.
+- Add destination and prerequisite presets, isolated development progress, a Windows launcher and a manual Actions artifact workflow.
+- Verify checkpoint round trips and both build modes with the gameplay regression harness.
+
+## 0.3.02 — Checkpoint management
+
+- Add three manual slots, automatic progress recovery, safe position restoration, overwrite/load confirmation and JSON export/import.
+- Preserve legacy public progress and reject development-labelled imports in public builds.
+
 ## 0.3.01 — Pearlhaven
 
 - Open Pearlhaven from the overworld, with a return path, archive dialogue, workshop and expedition notices, and local companion following.
