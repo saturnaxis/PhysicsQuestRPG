@@ -53,3 +53,8 @@ This file lives in `design/` alongside `design_principles.md`, `style_guide.md`,
 ## Nacre foundation — 0.3.00
 
 Use a reduced-scale traversable map and detailed local scenes. Three-person party: protagonist plus two companions; followers are nonblocking and follow the leader’s route. Initial Mira/Vega formation is implemented on the map only. Recruitment, switching, local followers and scientific encounters remain planned.
+
+
+## Pearlhaven — 0.3.01
+
+Pearlhaven uses a local-scale settlement with marked archive, workshop and guest lodge fronts, contextual interactions and a south return path. The fixed party follows in local exploration; companions are not duplicated as stationary NPCs. Buildings are not yet enterable.

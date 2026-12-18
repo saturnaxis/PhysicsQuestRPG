@@ -74,3 +74,8 @@ This file lives in `design/` alongside `design_principles.md`, `style_guide.md`,
 ## Nacre foundation — 0.3.00
 
 After Vela files the report, the north passage opens. Mira and Vega accompany the protagonist on a preliminary survey. Pearlhaven, Gravity Basin, Transit Ridge, Spectral Peaks, Habitable Valley and Orbital Station are marked destinations; their investigations and anomaly narrative remain planned.
+
+
+## Pearlhaven — 0.3.01
+
+Vela introduces disagreeing observation timestamps at Pearlhaven. The cause remains unknown. The archive ledger calls for independent measurements; workshop and expedition notices direct the party to the four planned investigations.

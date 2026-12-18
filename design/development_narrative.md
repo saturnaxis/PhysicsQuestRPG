@@ -153,3 +153,8 @@ The rationale in this retrospective is a synthesis of documented decisions and p
 ## Nacre foundation — 0.3.00
 
 The 0.3.00 foundation begins the FFVI-inspired transition through a traversable regional map and a three-person follower formation, without conventional combat. This separates travel and discovery from laboratory tasks. The educational hypothesis is that geographic and character continuity can motivate inquiry; no learning outcomes have been measured. The four astronomy investigations remain future work.
+
+
+## Pearlhaven — 0.3.01
+
+The 0.3.01 settlement prototype separates reduced-scale travel from local exploration, adapting the FFVI overworld-to-town rhythm without combat. Archive dialogue frames independent evidence as the motivation for later investigations. Building interiors and flexible party recruitment remain deferred; no learning outcomes have been measured.

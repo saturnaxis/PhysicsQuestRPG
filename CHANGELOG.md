@@ -6,6 +6,11 @@ Releases use `0.Y.XX`. Increase `Y` when development of a new major area begins 
 
 The first playable Mechanics Castle campaign is `0.1.00`. The Desert Observatory milestone is `0.2.00`, marked by the ability to finish the expedition with Vela on Nacre in hosted build 34. Hosted build 53 is `0.2.19`. The GitHub packaging revision increments that to `0.2.20`.
 
+## 0.3.01 — Pearlhaven
+
+- Open Pearlhaven from the overworld, with a return path, archive dialogue, workshop and expedition notices, and local companion following.
+- Introduce the unresolved timing discrepancy without establishing its cause. Other research destinations remain previews.
+
 ## 0.3.00 — Nacre Expedition: Foundation
 
 - Add a traversable Nacre survey overworld, unlocked after filing Vela’s report, with six marked future destinations and a return route.
